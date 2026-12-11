@@ -41,3 +41,68 @@ export const eventFields = {
 export const createEventSchema = z.object(eventFields);
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+// ---------------------------------------------------------------------------
+// Search query (?name=&venue=&category=&from=&to=&minPrice=&maxPrice=)
+// ---------------------------------------------------------------------------
+
+/** Treats `?name=` (blank) the same as the parameter being absent. */
+const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+const optionalParam = <T extends z.ZodType>(schema: T) => z.preprocess(blankToUndefined, schema.optional());
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const isoDateTime = z.iso.datetime({ offset: true });
+
+function isValidDateOnly(value: string): boolean {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+/**
+ * Accepts `YYYY-MM-DD` (a whole UTC day) or a full ISO timestamp. A date-only
+ * value becomes the start of that day for `from` and the end of it for `to`,
+ * so `to=2030-02-15` includes events on the 15th.
+ */
+const dateParam = (label: string, boundary: 'start' | 'end') =>
+  z
+    .string()
+    .trim()
+    .refine(
+      (value) => (DATE_ONLY.test(value) ? isValidDateOnly(value) : isoDateTime.safeParse(value).success),
+      `${label} must be a date (YYYY-MM-DD) or an ISO-8601 timestamp`,
+    )
+    .transform((value) => {
+      if (DATE_ONLY.test(value)) {
+        return `${value}T${boundary === 'start' ? '00:00:00.000' : '23:59:59.999'}Z`;
+      }
+      return new Date(value).toISOString();
+    });
+
+const priceParam = (label: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, `${label} must be a non-negative amount`)
+    .transform(Number);
+
+export const searchEventsSchema = z
+  .object({
+    name: optionalParam(z.string().trim().max(120)),
+    venue: optionalParam(z.string().trim().max(120)),
+    category: optionalParam(eventFields.category),
+    from: optionalParam(dateParam('from', 'start')),
+    to: optionalParam(dateParam('to', 'end')),
+    minPrice: optionalParam(priceParam('minPrice')),
+    maxPrice: optionalParam(priceParam('maxPrice')),
+  })
+  .superRefine((query, ctx) => {
+    if (query.minPrice !== undefined && query.maxPrice !== undefined && query.minPrice > query.maxPrice) {
+      ctx.addIssue({ code: 'custom', path: ['minPrice'], message: 'minPrice cannot be greater than maxPrice' });
+    }
+    if (query.from !== undefined && query.to !== undefined && query.from > query.to) {
+      ctx.addIssue({ code: 'custom', path: ['from'], message: '"from" must be on or before "to"' });
+    }
+  });
+
+export type SearchEventsQuery = z.infer<typeof searchEventsSchema>;

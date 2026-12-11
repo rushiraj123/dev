@@ -2,7 +2,7 @@ import type { Clock } from '../../clock.js';
 import { isUniqueViolation } from '../../db/sqliteErrors.js';
 import { ConflictError, ValidationError } from '../../errors.js';
 import type { EventRepository } from './event.repository.js';
-import type { CreateEventInput } from './event.schemas.js';
+import type { CreateEventInput, SearchEventsQuery } from './event.schemas.js';
 import { amountToCents, type Event } from './event.types.js';
 
 /** Event catalogue management: business rules live here, persistence in the repository. */
@@ -30,6 +30,27 @@ export class EventService {
         updatedAt: now,
       }),
     );
+  }
+
+  /** Events that have not started yet, soonest first. */
+  listUpcoming(): Event[] {
+    return this.search({});
+  }
+
+  /**
+   * Filters the catalogue. Without an explicit `from`, only upcoming events are
+   * returned; an explicit `from` lets callers look back at past events.
+   */
+  search(query: SearchEventsQuery): Event[] {
+    return this.events.search({
+      nameContains: query.name,
+      venueContains: query.venue,
+      category: query.category,
+      ...(query.from ? { startsFrom: query.from } : { startsAfter: this.clock.now().toISOString() }),
+      startsTo: query.to,
+      minPriceCents: query.minPrice === undefined ? undefined : amountToCents(query.minPrice),
+      maxPriceCents: query.maxPrice === undefined ? undefined : amountToCents(query.maxPrice),
+    });
   }
 
   private assertInFuture(startsAt: string): void {
