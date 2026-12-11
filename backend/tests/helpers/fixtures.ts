@@ -54,3 +54,15 @@ export async function createEvent(
     .expect(201);
   return res.body;
 }
+
+/** Current seats available for an event, read back through the public API (includes past events). */
+export async function seatsAvailable(ctx: TestContext, token: string, eventId: number): Promise<number> {
+  const res = await request(ctx.app)
+    .get('/api/events/search')
+    .query({ from: '2000-01-01' })
+    .set('Authorization', `Bearer ${token}`)
+    .expect(200);
+  const event = (res.body as Array<{ id: number; seatsAvailable: number }>).find((e) => e.id === eventId);
+  if (!event) throw new Error(`Event ${eventId} not found`);
+  return event.seatsAvailable;
+}

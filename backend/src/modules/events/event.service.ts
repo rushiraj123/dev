@@ -94,9 +94,7 @@ export class EventService {
 
   private assertInFuture(startsAt: string): void {
     if (new Date(startsAt).getTime() <= this.clock.now().getTime()) {
-      throw new ValidationError('Event date and time must be in the future', [
-        { field: 'startsAt', message: 'Event date and time must be in the future' },
-      ]);
+      throw ValidationError.forField('startsAt', 'Event date and time must be in the future');
     }
   }
 

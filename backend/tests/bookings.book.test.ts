@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adminToken, createEvent, userToken } from './helpers/fixtures.js';
+import { adminToken, createEvent, seatsAvailable, userToken } from './helpers/fixtures.js';
 import { buildTestApp, type TestContext } from './helpers/testApp.js';
 
 describe('POST /api/events/:id/book', () => {
@@ -27,13 +27,7 @@ describe('POST /api/events/:id/book', () => {
     return req.send(body as object);
   };
 
-  const seatsLeft = async () => {
-    const res = await request(ctx.app)
-      .get('/api/events/search')
-      .query({ from: '2000-01-01' })
-      .set('Authorization', `Bearer ${admin}`);
-    return res.body.find((e: { id: number }) => e.id === event.id).seatsAvailable as number;
-  };
+  const seatsLeft = () => seatsAvailable(ctx, admin, event.id);
 
   it('requires authentication', async () => {
     expect((await book({ tickets: 1 }, event.id, null)).status).toBe(401);

@@ -18,6 +18,11 @@ export class ValidationError extends AppError {
   constructor(message: string, details?: unknown) {
     super(400, 'VALIDATION_ERROR', message, details);
   }
+
+  /** A validation error about a single field, in the same shape zod failures use. */
+  static forField(field: string, message: string): ValidationError {
+    return new ValidationError(message, [{ field, message }]);
+  }
 }
 
 export class UnauthorizedError extends AppError {
