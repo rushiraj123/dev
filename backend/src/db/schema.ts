@@ -24,4 +24,18 @@ export const SCHEMA_STATEMENTS: string[] = [
      updated_at      TEXT    NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_events_starts_at ON events (starts_at)`,
+  // Deleting an event (or user) removes its bookings with it; see README "Design decisions".
+  `CREATE TABLE IF NOT EXISTS bookings (
+     id                INTEGER PRIMARY KEY AUTOINCREMENT,
+     user_id           INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+     event_id          INTEGER NOT NULL REFERENCES events (id) ON DELETE CASCADE,
+     tickets           INTEGER NOT NULL CHECK (tickets >= 1),
+     unit_price_cents  INTEGER NOT NULL CHECK (unit_price_cents >= 0),   -- ticket price at time of booking
+     total_price_cents INTEGER NOT NULL CHECK (total_price_cents >= 0),
+     status            TEXT    NOT NULL CHECK (status IN ('confirmed', 'cancelled')),
+     booked_at         TEXT    NOT NULL,
+     cancelled_at      TEXT
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings (user_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_bookings_event ON bookings (event_id)`,
 ];

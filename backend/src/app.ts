@@ -1,13 +1,16 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { systemClock, type Clock } from './clock.js';
-import type { Database } from './db/database.js';
+import { withTransaction, type Database } from './db/database.js';
 import { authenticate } from './http/auth.middleware.js';
 import { errorHandler, notFoundHandler } from './http/errorHandler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { BcryptPasswordHasher } from './modules/auth/password.js';
 import { JwtTokenService } from './modules/auth/tokens.js';
+import { BookingRepository } from './modules/bookings/booking.repository.js';
+import { bookingRouter } from './modules/bookings/booking.routes.js';
+import { BookingService } from './modules/bookings/booking.service.js';
 import { EventRepository } from './modules/events/event.repository.js';
 import { eventRouter } from './modules/events/event.routes.js';
 import { EventService } from './modules/events/event.service.js';
@@ -34,7 +37,14 @@ export function createApp(deps: AppDependencies): Express {
   const users = new UserRepository(deps.db);
   const tokens = new JwtTokenService(deps.jwtSecret, deps.jwtExpiresIn);
   const authService = new AuthService(users, new BcryptPasswordHasher(deps.bcryptRounds), tokens, clock);
-  const eventService = new EventService(new EventRepository(deps.db), clock);
+  const eventRepository = new EventRepository(deps.db);
+  const eventService = new EventService(eventRepository, clock);
+  const bookingService = new BookingService(
+    new BookingRepository(deps.db),
+    eventRepository,
+    (work) => withTransaction(deps.db, work),
+    clock,
+  );
   const requireAuth = authenticate(authService);
 
   const app = express();
@@ -47,6 +57,7 @@ export function createApp(deps: AppDependencies): Express {
   });
   app.use('/api/auth', authRouter(authService));
   app.use('/api/events', requireAuth, eventRouter(eventService));
+  app.use('/api', bookingRouter(bookingService, requireAuth));
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

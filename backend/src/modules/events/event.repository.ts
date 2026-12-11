@@ -98,6 +98,23 @@ export class EventRepository {
     return event;
   }
 
+  /**
+   * Atomically takes `count` seats if at least that many remain. The check and
+   * the decrement happen in one statement, so concurrent bookings can never
+   * oversell. Returns false when there were not enough seats.
+   */
+  takeSeats(id: number, count: number): boolean {
+    const result = this.db
+      .prepare('UPDATE events SET seats_available = seats_available - ? WHERE id = ? AND seats_available >= ?')
+      .run(count, id, count);
+    return result.changes > 0;
+  }
+
+  /** Adds `count` seats (new capacity or tickets returned by a cancellation). */
+  returnSeats(id: number, count: number): void {
+    this.db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(count, id);
+  }
+
   /** Returns false if there was no such event. */
   delete(id: number): boolean {
     return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;

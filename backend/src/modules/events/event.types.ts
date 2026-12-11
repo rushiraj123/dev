@@ -24,6 +24,11 @@ export function toEventDto({ priceCents, ...event }: Event): EventDto {
   return { ...event, price: centsToAmount(priceCents) };
 }
 
+/** An event has started (and can no longer be booked or cancelled) once its start time is reached. */
+export function hasStarted(event: Pick<Event, 'startsAt'>, now: Date): boolean {
+  return new Date(event.startsAt).getTime() <= now.getTime();
+}
+
 export function amountToCents(amount: number): number {
   return Math.round(amount * 100);
 }
