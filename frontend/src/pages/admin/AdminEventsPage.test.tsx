@@ -22,7 +22,8 @@ describe('AdminEventsPage', () => {
   });
 
   const renderPage = () => renderWithProviders(<AdminEventsPage />, { user: testAdmin });
-  const row = async (name: string) => (await screen.findByText(name)).closest('tr')!;
+  // Scoped to the table: toasts and dialogs also mention event names.
+  const row = async (name: string) => (await within(await screen.findByRole('table')).findByText(name)).closest('tr')!;
 
   it('lists events with their code and seats', async () => {
     renderPage();
@@ -104,6 +105,6 @@ describe('AdminEventsPage', () => {
     await userEvent.click(within(screen.getByRole('dialog', { name: /delete event/i })).getByRole('button', { name: /delete event/i }));
 
     expect(api.remove).toHaveBeenCalledWith(2);
-    await waitFor(() => expect(screen.queryByText('The Play')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole('table')).queryByText('The Play')).not.toBeInTheDocument());
   });
 });
