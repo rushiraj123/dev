@@ -10,7 +10,7 @@ vi.mock('../api/endpoints', () => ({ authApi: { login: vi.fn(), register: vi.fn(
 const register = vi.mocked(authApi.register);
 
 describe('RegisterPage', () => {
-  beforeEach(() => register.mockReset());
+  beforeEach(() => vi.resetAllMocks());
 
   const renderPage = () =>
     renderWithProviders(<RegisterPage />, {
@@ -45,11 +45,9 @@ describe('RegisterPage', () => {
   });
 
   it('shows field errors returned by the API next to the field', async () => {
-    register.mockRejectedValue(
-      new ApiError(400, 'VALIDATION_ERROR', 'Email must be a valid email address', [
+    register.mockImplementation(() => Promise.reject(new ApiError(400, 'VALIDATION_ERROR', 'Email must be a valid email address', [
         { field: 'email', message: 'Email must be a valid email address' },
-      ]),
-    );
+      ])));
     renderPage();
     await fill('Asha', 'asha@nowhere', 'sup3r-secret');
 
@@ -58,7 +56,7 @@ describe('RegisterPage', () => {
   });
 
   it('shows a conflict such as an email that is already registered', async () => {
-    register.mockRejectedValue(new ApiError(409, 'EMAIL_TAKEN', 'An account with this email already exists'));
+    register.mockImplementation(() => Promise.reject(new ApiError(409, 'EMAIL_TAKEN', 'An account with this email already exists')));
     renderPage();
     await fill('Asha', 'asha@example.com', 'sup3r-secret');
 

@@ -11,7 +11,7 @@ vi.mock('../api/endpoints', () => ({ authApi: { login: vi.fn(), register: vi.fn(
 const login = vi.mocked(authApi.login);
 
 describe('LoginPage', () => {
-  beforeEach(() => login.mockReset());
+  beforeEach(() => vi.resetAllMocks());
 
   const renderPage = () =>
     renderWithProviders(<LoginPage />, {
@@ -34,7 +34,7 @@ describe('LoginPage', () => {
   });
 
   it('shows the error message from the API when login fails', async () => {
-    login.mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password'));
+    login.mockImplementation(() => Promise.reject(new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password')));
     renderPage();
 
     await userEvent.type(screen.getByLabelText(/email/i), 'asha@example.com');

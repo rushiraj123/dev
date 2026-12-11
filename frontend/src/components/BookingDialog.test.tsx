@@ -12,9 +12,7 @@ const book = vi.mocked(eventsApi.book);
 describe('BookingDialog', () => {
   const event = makeEvent({ name: 'Jazz by the Bay', price: 1999, seatsAvailable: 4 });
 
-  beforeEach(() => {
-    book.mockReset();
-  });
+  beforeEach(() => vi.resetAllMocks());
 
   const renderDialog = (props: Partial<Parameters<typeof BookingDialog>[0]> = {}) => {
     const onClose = vi.fn();
@@ -77,7 +75,7 @@ describe('BookingDialog', () => {
   });
 
   it('shows the API error when booking fails', async () => {
-    book.mockRejectedValue(new ApiError(409, 'INSUFFICIENT_SEATS', 'Only 1 seat is available'));
+    book.mockImplementation(() => Promise.reject(new ApiError(409, 'INSUFFICIENT_SEATS', 'Only 1 seat is available')));
     const { onBooked } = renderDialog();
 
     await userEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
