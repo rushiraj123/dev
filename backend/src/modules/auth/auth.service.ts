@@ -3,7 +3,8 @@ import { isUniqueViolation } from '../../db/sqliteErrors.js';
 import { ConflictError, UnauthorizedError } from '../../errors.js';
 import type { UserRepository } from '../users/user.repository.js';
 import { toPublicUser, type PublicUser } from '../users/user.types.js';
-import type { LoginInput, RegisterInput } from './auth.schemas.js';
+import { parseWith } from '../../http/validation.js';
+import { registerSchema, type LoginInput, type RegisterInput } from './auth.schemas.js';
 import type { PasswordHasher } from './password.js';
 import type { TokenService } from './tokens.js';
 
@@ -54,6 +55,29 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
     return this.authResultFor(toPublicUser(user));
+  }
+
+  /**
+   * Makes sure an admin account exists for the given credentials (used by the
+   * seed script). An existing account with that email is promoted and its
+   * password is set to the configured one, so the documented login always works.
+   */
+  async ensureAdmin(credentials: RegisterInput): Promise<PublicUser> {
+    const input = parseWith(registerSchema, credentials);
+    const passwordHash = await this.hasher.hash(input.password);
+    const existing = this.users.findByEmail(input.email);
+    if (existing) {
+      this.users.promoteToAdmin(existing.id, passwordHash);
+      return toPublicUser({ ...existing, role: 'admin', passwordHash });
+    }
+    const admin = this.users.create({
+      name: input.name,
+      email: input.email,
+      passwordHash,
+      role: 'admin',
+      createdAt: this.clock.now().toISOString(),
+    });
+    return toPublicUser(admin);
   }
 
   /** Resolves a bearer token to the (still existing) user it was issued for. */

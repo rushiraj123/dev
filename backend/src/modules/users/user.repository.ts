@@ -43,6 +43,11 @@ export class UserRepository {
     return { id: Number(result.lastInsertRowid), ...user };
   }
 
+  /** Makes the user an admin with the given password hash. */
+  promoteToAdmin(id: number, passwordHash: string): void {
+    this.db.prepare(`UPDATE users SET role = 'admin', password_hash = ? WHERE id = ?`).run(passwordHash, id);
+  }
+
   findByEmail(email: string): User | undefined {
     const row = this.db.prepare('SELECT * FROM users WHERE email = ?').get(email) as UserRow | undefined;
     return row ? toUser(row) : undefined;
