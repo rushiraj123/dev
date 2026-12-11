@@ -17,5 +17,14 @@ export function bookingRouter(bookings: BookingService, requireAuth: RequestHand
     res.status(201).json(toBookingDto(booking));
   });
 
+  router.get('/bookings/me', requireAuth, (req, res) => {
+    res.json(bookings.listForUser(currentUser(req).id).map(toBookingDto));
+  });
+
+  router.post('/bookings/:id/cancel', requireAuth, (req, res) => {
+    const bookingId = parseIdParam(req.params.id, 'Booking');
+    res.json(toBookingDto(bookings.cancel(currentUser(req).id, bookingId)));
+  });
+
   return router;
 }

@@ -52,6 +52,13 @@ export class EventService {
     return this.translateUniqueViolation(updated.code, () => this.events.save(updated));
   }
 
+  /** Increases capacity; works for sold-out events too. */
+  addSeats(id: number, seats: number): Event {
+    this.getById(id);
+    this.events.addSeats(id, seats);
+    return this.getById(id);
+  }
+
   delete(id: number): void {
     if (!this.events.delete(id)) {
       throw eventNotFound();

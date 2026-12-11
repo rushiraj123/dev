@@ -110,8 +110,8 @@ export class EventRepository {
     return result.changes > 0;
   }
 
-  /** Adds `count` seats (new capacity or tickets returned by a cancellation). */
-  returnSeats(id: number, count: number): void {
+  /** Adds `count` seats (new capacity, or tickets returned by a cancellation). */
+  addSeats(id: number, count: number): void {
     this.db.prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?').run(count, id);
   }
 

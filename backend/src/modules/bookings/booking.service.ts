@@ -1,5 +1,5 @@
 import type { Clock } from '../../clock.js';
-import { ConflictError, NotFoundError } from '../../errors.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../../errors.js';
 import type { EventRepository } from '../events/event.repository.js';
 import { hasStarted, type Event } from '../events/event.types.js';
 import type { BookingRepository } from './booking.repository.js';
@@ -49,6 +49,44 @@ export class BookingService {
     });
   }
 
+  /** The user's bookings, most recent first. */
+  listForUser(userId: number): BookingDetails[] {
+    const now = this.clock.now();
+    return this.bookings.listForUser(userId).map(({ event, ...booking }) => this.withDetails(booking, event, now));
+  }
+
+  /**
+   * Cancels a booking: only its owner may, only before the event starts, and
+   * only once. The booking's tickets go back to the event's seats.
+   */
+  cancel(userId: number, bookingId: number): BookingDetails {
+    return this.inTransaction(() => {
+      const now = this.clock.now();
+      const booking = this.bookings.findById(bookingId);
+      if (!booking) {
+        throw new NotFoundError('Booking not found');
+      }
+      if (booking.userId !== userId) {
+        throw new ForbiddenError('You can only cancel your own bookings');
+      }
+      if (booking.status === 'cancelled') {
+        throw alreadyCancelled();
+      }
+      // Bookings are deleted together with their event, so the event exists.
+      const event = this.events.findById(booking.eventId)!;
+      if (hasStarted(event, now)) {
+        throw new ConflictError('EVENT_STARTED', 'This event has already started, so the booking can no longer be cancelled');
+      }
+      const cancelledAt = now.toISOString();
+      if (!this.bookings.markCancelled(booking.id, cancelledAt)) {
+        throw alreadyCancelled();
+      }
+      this.events.addSeats(event.id, booking.tickets);
+
+      return this.withDetails({ ...booking, status: 'cancelled', cancelledAt }, summarise(event), now);
+    });
+  }
+
   private withDetails(booking: Booking, event: BookingEventSummary, now: Date): BookingDetails {
     return { ...booking, event, cancellable: booking.status === 'confirmed' && !hasStarted(event, now) };
   }
@@ -57,6 +95,10 @@ export class BookingService {
 function summarise(event: Event): BookingEventSummary {
   const { id, code, name, venue, category, startsAt } = event;
   return { id, code, name, venue, category, startsAt };
+}
+
+function alreadyCancelled(): ConflictError {
+  return new ConflictError('BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled');
 }
 
 function insufficientSeats(seatsAvailable: number): ConflictError {

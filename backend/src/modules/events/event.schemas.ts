@@ -51,6 +51,14 @@ export const updateEventSchema = createEventSchema
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seats must be a whole number of at least 1' })
+    .int('Seats must be a whole number of at least 1')
+    .min(1, 'Seats must be a whole number of at least 1')
+    .max(1_000_000, 'Seats is too high'),
+});
+
 // ---------------------------------------------------------------------------
 // Search query (?name=&venue=&category=&from=&to=&minPrice=&maxPrice=)
 // ---------------------------------------------------------------------------
