@@ -1,9 +1,9 @@
 import type { Clock } from '../../clock.js';
 import { isUniqueViolation } from '../../db/sqliteErrors.js';
-import { ConflictError } from '../../errors.js';
+import { ConflictError, UnauthorizedError } from '../../errors.js';
 import type { UserRepository } from '../users/user.repository.js';
 import { toPublicUser, type PublicUser } from '../users/user.types.js';
-import type { RegisterInput } from './auth.schemas.js';
+import type { LoginInput, RegisterInput } from './auth.schemas.js';
 import type { PasswordHasher } from './password.js';
 import type { TokenService } from './tokens.js';
 
@@ -41,6 +41,19 @@ export class AuthService {
       if (isUniqueViolation(error)) throw emailTaken();
       throw error;
     }
+  }
+
+  /**
+   * Verifies credentials. Unknown email and wrong password produce the same
+   * error so the endpoint cannot be used to discover registered accounts.
+   */
+  async login(input: LoginInput): Promise<AuthResult> {
+    const user = this.users.findByEmail(input.email);
+    const valid = user ? await this.hasher.verify(input.password, user.passwordHash) : false;
+    if (!user || !valid) {
+      throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
+    }
+    return this.authResultFor(toPublicUser(user));
   }
 
   private authResultFor(user: PublicUser): AuthResult {
