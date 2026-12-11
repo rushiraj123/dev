@@ -1,8 +1,8 @@
 import type { Clock } from '../../clock.js';
 import { isUniqueViolation } from '../../db/sqliteErrors.js';
-import { ConflictError, ValidationError } from '../../errors.js';
+import { ConflictError, NotFoundError, ValidationError } from '../../errors.js';
 import type { EventRepository } from './event.repository.js';
-import type { CreateEventInput, SearchEventsQuery } from './event.schemas.js';
+import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from './event.schemas.js';
 import { amountToCents, type Event } from './event.types.js';
 
 /** Event catalogue management: business rules live here, persistence in the repository. */
@@ -30,6 +30,38 @@ export class EventService {
         updatedAt: now,
       }),
     );
+  }
+
+  /** Applies a partial update. The code must stay unique and a new date must be in the future. */
+  update(id: number, patch: UpdateEventInput): Event {
+    const existing = this.getById(id);
+    if (patch.code !== undefined) this.assertCodeAvailable(patch.code, id);
+    if (patch.startsAt !== undefined) this.assertInFuture(patch.startsAt);
+
+    const updated: Event = {
+      ...existing,
+      code: patch.code ?? existing.code,
+      name: patch.name ?? existing.name,
+      venue: patch.venue ?? existing.venue,
+      category: patch.category ?? existing.category,
+      startsAt: patch.startsAt ?? existing.startsAt,
+      priceCents: patch.price === undefined ? existing.priceCents : amountToCents(patch.price),
+      seatsAvailable: patch.seatsAvailable ?? existing.seatsAvailable,
+      updatedAt: this.clock.now().toISOString(),
+    };
+    return this.translateUniqueViolation(updated.code, () => this.events.save(updated));
+  }
+
+  delete(id: number): void {
+    if (!this.events.delete(id)) {
+      throw eventNotFound();
+    }
+  }
+
+  getById(id: number): Event {
+    const event = this.events.findById(id);
+    if (!event) throw eventNotFound();
+    return event;
   }
 
   /** Events that have not started yet, soonest first. */
@@ -77,6 +109,10 @@ export class EventService {
       throw error;
     }
   }
+}
+
+function eventNotFound(): NotFoundError {
+  return new NotFoundError('Event not found');
 }
 
 function duplicateCode(code: string): ConflictError {

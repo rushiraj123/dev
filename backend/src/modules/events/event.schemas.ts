@@ -42,6 +42,15 @@ export const createEventSchema = z.object(eventFields);
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
+/** PUT accepts any subset of the event's fields, but at least one. */
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+    message: 'Provide at least one field to update',
+  });
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
 // ---------------------------------------------------------------------------
 // Search query (?name=&venue=&category=&from=&to=&minPrice=&maxPrice=)
 // ---------------------------------------------------------------------------

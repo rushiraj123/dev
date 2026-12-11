@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { requireAdmin } from '../../http/auth.middleware.js';
+import { parseIdParam } from '../../http/params.js';
 import { parseWith } from '../../http/validation.js';
-import { createEventSchema, searchEventsSchema } from './event.schemas.js';
+import { createEventSchema, searchEventsSchema, updateEventSchema } from './event.schemas.js';
 import type { EventService } from './event.service.js';
 import { toEventDto } from './event.types.js';
 
@@ -22,6 +23,17 @@ export function eventRouter(events: EventService): Router {
   router.post('/', requireAdmin, (req, res) => {
     const input = parseWith(createEventSchema, req.body);
     res.status(201).json(toEventDto(events.create(input)));
+  });
+
+  router.put('/:id', requireAdmin, (req, res) => {
+    const id = parseIdParam(req.params.id, 'Event');
+    const patch = parseWith(updateEventSchema, req.body);
+    res.json(toEventDto(events.update(id, patch)));
+  });
+
+  router.delete('/:id', requireAdmin, (req, res) => {
+    events.delete(parseIdParam(req.params.id, 'Event'));
+    res.status(204).end();
   });
 
   return router;

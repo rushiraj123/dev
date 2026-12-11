@@ -75,6 +75,34 @@ export class EventRepository {
     return { id: Number(result.lastInsertRowid), ...event };
   }
 
+  /** Writes every mutable column of `event`. */
+  save(event: Event): Event {
+    this.db
+      .prepare(
+        `UPDATE events
+            SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?,
+                price_cents = ?, seats_available = ?, updated_at = ?
+          WHERE id = ?`,
+      )
+      .run(
+        event.code,
+        event.name,
+        event.venue,
+        event.category,
+        event.startsAt,
+        event.priceCents,
+        event.seatsAvailable,
+        event.updatedAt,
+        event.id,
+      );
+    return event;
+  }
+
+  /** Returns false if there was no such event. */
+  delete(id: number): boolean {
+    return this.db.prepare('DELETE FROM events WHERE id = ?').run(id).changes > 0;
+  }
+
   findById(id: number): Event | undefined {
     const row = this.db.prepare('SELECT * FROM events WHERE id = ?').get(id) as EventRow | undefined;
     return row ? toEvent(row) : undefined;
