@@ -1,6 +1,7 @@
 import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import type { Clock } from '../../src/clock.js';
+import { createServices, type Services } from '../../src/container.js';
 import { openDatabase, type Database } from '../../src/db/database.js';
 
 /** A clock the tests can move forward/backward explicitly. */
@@ -18,12 +19,15 @@ export interface TestContext {
   app: Express;
   db: Database;
   clock: FakeClock;
+  services: Services;
 }
 
 /** Builds an app backed by a fresh in-memory SQLite database. */
 export function buildTestApp(): TestContext {
   const db = openDatabase(':memory:');
   const clock = new FakeClock();
-  const app = createApp({ db, clock, jwtSecret: 'test-secret', bcryptRounds: 4 });
-  return { app, db, clock };
+  const deps = { db, clock, jwtSecret: 'test-secret', bcryptRounds: 4 };
+  const services = createServices(deps);
+  const app = createApp({ ...deps, services });
+  return { app, db, clock, services };
 }
