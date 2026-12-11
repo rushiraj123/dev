@@ -56,6 +56,13 @@ export class AuthService {
     return this.authResultFor(toPublicUser(user));
   }
 
+  /** Resolves a bearer token to the (still existing) user it was issued for. */
+  userForToken(token: string): PublicUser | null {
+    const userId = this.tokens.verify(token);
+    const user = userId === null ? undefined : this.users.findById(userId);
+    return user ? toPublicUser(user) : null;
+  }
+
   private authResultFor(user: PublicUser): AuthResult {
     return { token: this.tokens.issue(user), user };
   }

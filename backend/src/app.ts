@@ -2,11 +2,15 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import { systemClock, type Clock } from './clock.js';
 import type { Database } from './db/database.js';
+import { authenticate } from './http/auth.middleware.js';
 import { errorHandler, notFoundHandler } from './http/errorHandler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { BcryptPasswordHasher } from './modules/auth/password.js';
 import { JwtTokenService } from './modules/auth/tokens.js';
+import { EventRepository } from './modules/events/event.repository.js';
+import { eventRouter } from './modules/events/event.routes.js';
+import { EventService } from './modules/events/event.service.js';
 import { UserRepository } from './modules/users/user.repository.js';
 
 export interface AppDependencies {
@@ -30,6 +34,8 @@ export function createApp(deps: AppDependencies): Express {
   const users = new UserRepository(deps.db);
   const tokens = new JwtTokenService(deps.jwtSecret, deps.jwtExpiresIn);
   const authService = new AuthService(users, new BcryptPasswordHasher(deps.bcryptRounds), tokens, clock);
+  const eventService = new EventService(new EventRepository(deps.db), clock);
+  const requireAuth = authenticate(authService);
 
   const app = express();
 
@@ -40,6 +46,7 @@ export function createApp(deps: AppDependencies): Express {
     res.json({ status: 'ok', time: clock.now().toISOString() });
   });
   app.use('/api/auth', authRouter(authService));
+  app.use('/api/events', requireAuth, eventRouter(eventService));
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
