@@ -13,8 +13,8 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <div className="relative">
           <div className="relative mx-auto h-64 w-full max-w-md">
             {[
-              { rotate: '-rotate-6', offset: 'top-6 left-4', from: 'from-fuchsia-500', to: 'to-indigo-600', label: 'CONCERT', name: 'Monsoon Indie Nights' },
-              { rotate: 'rotate-3', offset: 'top-16 left-16', from: 'from-amber-400', to: 'to-rose-500', label: 'THEATRE', name: "A Midsummer Night's Dream" },
+              { rotate: '-rotate-6', offset: 'top-0 left-0', from: 'from-fuchsia-500', to: 'to-indigo-600', label: 'CONCERT', name: 'Monsoon Indie Nights' },
+              { rotate: 'rotate-3', offset: 'top-24 left-28', from: 'from-amber-400', to: 'to-rose-500', label: 'THEATRE', name: "A Midsummer Night's Dream" },
             ].map((t) => (
               <div key={t.name} className={`absolute ${t.offset} ${t.rotate} w-72 overflow-hidden rounded-2xl bg-white shadow-2xl`}>
                 <div className={`h-16 bg-gradient-to-br ${t.from} ${t.to} px-4 pt-3 text-[10px] font-bold tracking-widest text-white/90`}>{t.label}</div>

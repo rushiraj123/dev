@@ -157,7 +157,7 @@ export function AdminEventsPage() {
                         {event.seatsAvailable === 0 ? (
                           <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600">Sold out</span>
                         ) : (
-                          <span className="font-medium">{event.seatsAvailable}</span>
+                          <span className="font-medium">{event.seatsAvailable.toLocaleString('en-IN')}</span>
                         )}
                       </td>
                       <td className="px-5 py-3.5">
