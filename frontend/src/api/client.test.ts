@@ -54,7 +54,7 @@ describe('apiRequest', () => {
       },
     });
 
-    const error = await apiRequest('/api/events', { method: 'POST', body: {} }).catch((e) => e);
+    const error = (await apiRequest('/api/events', { method: 'POST', body: {} }).catch((e) => e)) as ApiError;
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 400, code: 'VALIDATION_ERROR', message: 'Name is required' });
@@ -79,7 +79,7 @@ describe('apiRequest', () => {
     const listener = vi.fn();
     window.addEventListener(SESSION_EXPIRED_EVENT, listener);
 
-    const error = await apiRequest('/api/auth/login', { method: 'POST', body: {} }).catch((e) => e);
+    const error = (await apiRequest('/api/auth/login', { method: 'POST', body: {} }).catch((e) => e)) as ApiError;
 
     expect(error.code).toBe('INVALID_CREDENTIALS');
     expect(listener).not.toHaveBeenCalled();
