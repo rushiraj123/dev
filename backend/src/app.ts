@@ -3,6 +3,11 @@ import express, { type Express } from 'express';
 import { systemClock, type Clock } from './clock.js';
 import type { Database } from './db/database.js';
 import { errorHandler, notFoundHandler } from './http/errorHandler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import { BcryptPasswordHasher } from './modules/auth/password.js';
+import { JwtTokenService } from './modules/auth/tokens.js';
+import { UserRepository } from './modules/users/user.repository.js';
 
 export interface AppDependencies {
   db: Database;
@@ -20,14 +25,21 @@ export interface AppDependencies {
  * can build as many isolated apps as they like.
  */
 export function createApp(deps: AppDependencies): Express {
+  const clock = deps.clock ?? systemClock;
+
+  const users = new UserRepository(deps.db);
+  const tokens = new JwtTokenService(deps.jwtSecret, deps.jwtExpiresIn);
+  const authService = new AuthService(users, new BcryptPasswordHasher(deps.bcryptRounds), tokens, clock);
+
   const app = express();
 
   app.use(cors({ origin: deps.corsOrigin ?? '*' }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', time: (deps.clock ?? systemClock).now().toISOString() });
+    res.json({ status: 'ok', time: clock.now().toISOString() });
   });
+  app.use('/api/auth', authRouter(authService));
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
